@@ -1,0 +1,55 @@
+diff --git a/common/tls/reality_client.go b/common/tls/reality_client.go
+--- a/common/tls/reality_client.go
++++ b/common/tls/reality_client.go
+@@ -29,7 +29,6 @@ import (
+ 
+ 	"github.com/sagernet/sing-box/adapter"
+ 	"github.com/sagernet/sing-box/option"
+-	"github.com/sagernet/sing/common"
+ 	"github.com/sagernet/sing/common/debug"
+ 	E "github.com/sagernet/sing/common/exceptions"
+ 	"github.com/sagernet/sing/common/ntp"
+@@ -115,22 +114,6 @@ func (e *RealityClientConfig) ClientHandshake(ctx context.Context, conn net.Conn
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	for _, extension := range uConn.Extensions {
+-		if ce, ok := extension.(*utls.SupportedCurvesExtension); ok {
+-			ce.Curves = common.Filter(ce.Curves, func(curveID utls.CurveID) bool {
+-				return curveID != utls.X25519MLKEM768
+-			})
+-		}
+-		if ks, ok := extension.(*utls.KeyShareExtension); ok {
+-			ks.KeyShares = common.Filter(ks.KeyShares, func(share utls.KeyShare) bool {
+-				return share.Group != utls.X25519MLKEM768
+-			})
+-		}
+-	}
+-	err = uConn.BuildHandshakeState()
+-	if err != nil {
+-		return nil, err
+-	}
+ 
+ 	if len(uConfig.NextProtos) > 0 {
+ 		for _, extension := range uConn.Extensions {
+@@ -155,7 +138,7 @@ func (e *RealityClientConfig) ClientHandshake(ctx context.Context, conn net.Conn
+ 
+ 	hello.SessionId[0] = 1
+ 	hello.SessionId[1] = 8
+-	hello.SessionId[2] = 1
++	hello.SessionId[2] = 2
+ 	binary.BigEndian.PutUint32(hello.SessionId[4:], uint32(time.Now().Unix()))
+ 	copy(hello.SessionId[8:], e.shortID[:])
+ 	if debug.Enabled {
+diff --git a/common/tls/utls_client.go b/common/tls/utls_client.go
+--- a/common/tls/utls_client.go
++++ b/common/tls/utls_client.go
+@@ -243,6 +243,8 @@ func init() {
+ 	weights := utls.DefaultWeights
+ 	weights.TLSVersMax_Set_VersionTLS13 = 1
+ 	weights.FirstKeyShare_Set_CurveP256 = 0
++	weights.CurveIDs_Append_X25519 = 1
++	weights.KeyShare_Append_RandomGroups = 1
+ 	randomizedFingerprint = utls.HelloRandomized
+ 	randomizedFingerprint.Seed, _ = utls.NewPRNGSeed()
+ 	randomizedFingerprint.Weights = &weights
