@@ -1382,6 +1382,10 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             override suspend fun onUpdated(data: TrafficData) {
                 try {
+                    configurationList[data.id]?.let {
+                        it.rx = data.rx
+                        it.tx = data.tx
+                    }
                     val index = configurationIdList.indexOf(data.id)
                     if (index != -1) {
                         val holder = layoutManager.findViewByPosition(index)

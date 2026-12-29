@@ -6,6 +6,9 @@ import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import moe.matsuri.nb4a.utils.JavaUtil
 
@@ -48,18 +51,20 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
 
     override fun launch() {
         box.setAsMain()
-        super.launch() // start box
-        runOnDefaultDispatcher {
-            looper = service?.let { TrafficLooper(it.data, this) }
-            looper?.start()
+        looper = service?.let {
+            TrafficLooper(it.data, CoroutineScope(Dispatchers.Default + SupervisorJob())).also { l ->
+                l.initStats(this)
+            }
         }
+        super.launch() // start box
+        looper?.start()
     }
 
     override fun close() {
-        super.close()
         runBlocking {
             looper?.stop()
             looper = null
         }
+        super.close()
     }
 }

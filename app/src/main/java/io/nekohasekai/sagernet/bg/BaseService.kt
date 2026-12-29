@@ -266,7 +266,9 @@ class BaseService {
         }
 
         fun persistStats() {
-            // TODO NEW save app stats?
+            runOnDefaultDispatcher {
+                data.proxy?.looper?.persistStats(broadcast = false)
+            }
         }
 
         // networks
